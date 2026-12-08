@@ -1,0 +1,13 @@
+<Solution>
+  <Configurations>
+    <BuildType Name="Debug" />
+    <BuildType Name="Release" />
+    <Platform Name="x64" />
+  </Configurations>
+  <Project Path="src/Mandelbrot.App/Mandelbrot.App.csproj" DefaultStartup="true">
+    <Platform Solution="*|x64" Project="Any CPU" />
+  </Project>
+  <Project Path="src/Mandelbrot.Core/Mandelbrot.Core.csproj">
+    <Platform Solution="*|x64" Project="Any CPU" />
+  </Project>
+</Solution>

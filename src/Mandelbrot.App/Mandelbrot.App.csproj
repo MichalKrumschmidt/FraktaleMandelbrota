@@ -1,0 +1,57 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <PlatformTarget>x64</PlatformTarget>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Mandelbrot.Core\Mandelbrot.Core.csproj" />
+  </ItemGroup>
+  <PropertyGroup>
+    <MasmAssembler Condition="'$(MasmAssembler)' == ''">ml64.exe</MasmAssembler>
+    <MasmLinker Condition="'$(MasmLinker)' == ''">link.exe</MasmLinker>
+    <MandelbrotAsmDirectory>$(MSBuildProjectDirectory)\obj\native\$(Configuration)</MandelbrotAsmDirectory>
+    <MandelbrotAsmObject>$(MandelbrotAsmDirectory)\MandelbrotAsm.obj</MandelbrotAsmObject>
+    <MandelbrotAsmLibrary>$(MandelbrotAsmDirectory)\MandelbrotAsm.dll</MandelbrotAsmLibrary>
+  </PropertyGroup>
+  <Target Name="BuildMandelbrotAsm" BeforeTargets="BeforeBuild" Condition="'$(PlatformTarget)' == 'x64'">
+    <PropertyGroup>
+      <_NeedsMasmDiscovery Condition="'$(MasmAssembler)' == 'ml64.exe'">true</_NeedsMasmDiscovery>
+      <_VsWherePath>$(MSBuildProgramFiles32)\Microsoft Visual Studio\Installer\vswhere.exe</_VsWherePath>
+    </PropertyGroup>
+    <Exec Condition="'$(_NeedsMasmDiscovery)' == 'true' and Exists('$(_VsWherePath)')"
+          Command="&quot;$(_VsWherePath)&quot; -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath"
+          ConsoleToMSBuild="true" IgnoreExitCode="true">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_VisualStudioPath" />
+    </Exec>
+    <Error Condition="'$(_NeedsMasmDiscovery)' == 'true' and '$(_VisualStudioPath)' == ''"
+           Text="Nie znaleziono Visual Studio z narzędziami MSVC x64. Uruchom build.ps1 albo doinstaluj komponent MSVC C++ x64/x86." />
+    <ReadLinesFromFile File="$(_VisualStudioPath)\VC\Auxiliary\Build\Microsoft.VCToolsVersion.default.txt"
+                       Condition="'$(_NeedsMasmDiscovery)' == 'true'">
+      <Output TaskParameter="Lines" PropertyName="_VCToolsVersion" />
+    </ReadLinesFromFile>
+    <PropertyGroup Condition="'$(_NeedsMasmDiscovery)' == 'true'">
+      <_MasmToolsDirectory>$(_VisualStudioPath)\VC\Tools\MSVC\$(_VCToolsVersion)\bin\Hostx64\x64</_MasmToolsDirectory>
+      <MasmAssembler>$(_MasmToolsDirectory)\ml64.exe</MasmAssembler>
+      <MasmLinker>$(_MasmToolsDirectory)\link.exe</MasmLinker>
+    </PropertyGroup>
+    <Error Condition="!Exists('$(MasmAssembler)') or !Exists('$(MasmLinker)')"
+           Text="Nie znaleziono ml64.exe/link.exe. Uruchom build.ps1 albo sprawdź instalację narzędzi MSVC x64." />
+    <MakeDir Directories="$(MandelbrotAsmDirectory)" />
+    <Exec Command="&quot;$(MasmAssembler)&quot; /nologo /c /Fo&quot;$(MandelbrotAsmObject)&quot; &quot;$(MSBuildProjectDirectory)\..\..\native\MandelbrotAsm.asm&quot;" />
+    <Exec Command="&quot;$(MasmLinker)&quot; /NOLOGO /DLL /NOENTRY /NODEFAULTLIB /MACHINE:X64 /INCREMENTAL:NO /EXPORT:MandelbrotAsm_RenderRow /OUT:&quot;$(MandelbrotAsmLibrary)&quot; &quot;$(MandelbrotAsmObject)&quot;" />
+    <MakeDir Directories="$(OutDir)" />
+    <Copy SourceFiles="$(MandelbrotAsmLibrary)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+  </Target>
+  <Target Name="CopyMandelbrotAsmToPublish" AfterTargets="Publish" Condition="Exists('$(MandelbrotAsmLibrary)')">
+    <Copy SourceFiles="$(MandelbrotAsmLibrary)" DestinationFolder="$(PublishDir)" SkipUnchangedFiles="true" />
+  </Target>
+</Project>

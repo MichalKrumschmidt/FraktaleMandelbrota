@@ -1,0 +1,11 @@
+[
+  {
+    "Name": "Mandelbrot x64",
+    "Projects": [
+      {
+        "Path": "src\\Mandelbrot.App\\Mandelbrot.App.csproj",
+        "Action": "Start"
+      }
+    ]
+  }
+]
