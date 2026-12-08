@@ -862,7 +862,22 @@ internal sealed class MainForm : Form
     private static void StyleCombo(ComboBox combo)
     {
         combo.DropDownStyle = ComboBoxStyle.DropDownList;
+        combo.DrawMode = DrawMode.OwnerDrawFixed;
+        combo.BackColor = SystemColors.Window;
         combo.ForeColor = SystemColors.ControlText;
+        combo.DrawItem += (_, e) =>
+        {
+            if (e.Index < 0)
+                return;
+            var selected = (e.State & DrawItemState.Selected) != 0;
+            var background = selected ? SystemColors.Highlight : SystemColors.Window;
+            var foreground = selected ? SystemColors.HighlightText : SystemColors.ControlText;
+            using var backgroundBrush = new SolidBrush(background);
+            using var foregroundBrush = new SolidBrush(foreground);
+            e.Graphics.FillRectangle(backgroundBrush, e.Bounds);
+            e.Graphics.DrawString(combo.GetItemText(combo.Items[e.Index]), e.Font ?? combo.Font, foregroundBrush, e.Bounds);
+            e.DrawFocusRectangle();
+        };
     }
 
     private static Button CreateButton(string text) => new()
